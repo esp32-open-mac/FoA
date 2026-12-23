@@ -108,7 +108,7 @@ pub async fn scan<'foa, 'vif, 'params, Operation: HasScanOperation, Res>(
 
     let mut res = None;
 
-    loop {
+    while res.is_none() {
         // Loop through channels.
         for channel in channels {
             off_channel_operation.set_channel(*channel)?;
