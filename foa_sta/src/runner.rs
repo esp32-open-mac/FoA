@@ -226,6 +226,7 @@ impl ConnectionRunner<'_, '_> {
                 TxMacParameters {
                     key_slot_index: key_slot,
                     wait_for_ack: true,
+                    override_seq_num: true,
                     ..Default::default()
                 },
                 RetryBehaviour::RetryUntil(7),
@@ -359,6 +360,13 @@ impl RoutingRunner<'_, '_> {
     fn handle_data_rx(&mut self, data_frame: DataFrame<'_, &[u8]>) -> Option<()> {
         let destination_address = data_frame.header.destination_address()?;
         let source_address = data_frame.header.source_address()?;
+        let bssid = self
+            .sta_tx_rx
+            .connection_state
+            .map_connection_info(|connection_info| connection_info.bss.bssid)?;
+        if data_frame.header.transmitter_address() != &bssid {
+            return None;
+        }
         let Some(payload) = self.process_potentially_wrapped_payload(
             destination_address.is_multicast(),
             data_frame.potentially_wrapped_payload(Some(MicState::NotPresent))?,

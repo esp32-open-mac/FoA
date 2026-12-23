@@ -47,7 +47,11 @@ impl RxRouterOperation for StaRxRouterOperation {
                 frame_type == FrameType::Management(ManagementFrameSubtype::Authentication)
             }
             Self::Associating { .. } => {
+                // EAPOL message 1 can arrive immediately behind the association
+                // response. Keep it in the foreground queue so it is still
+                // available after the transition to CryptoHandshake.
                 frame_type == FrameType::Management(ManagementFrameSubtype::AssociationResponse)
+                    || generic_frame.is_eapol_key_frame()
             }
             Self::CryptoHandshake { .. } => generic_frame.is_eapol_key_frame(),
         }

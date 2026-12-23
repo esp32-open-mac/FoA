@@ -130,7 +130,11 @@ mod private {
                         rate: sta_tx_rx.phy_rate(),
                         ..Default::default()
                     },
-                    TxMacParameters::default(),
+                    TxMacParameters {
+                        override_seq_num: true,
+                        wait_for_ack: true,
+                        ..Default::default()
+                    },
                     RetryBehaviour::RetryUntil(7),
                 )
                 .wait_for_completion()
@@ -412,7 +416,11 @@ impl<'foa, 'vif, 'params> ConnectionOperation<'foa, 'vif, 'params> {
                         rate: self.sta_tx_rx.phy_rate(),
                         ..Default::default()
                     },
-                    TxMacParameters::default(),
+                    TxMacParameters {
+                        override_seq_num: true,
+                        wait_for_ack: true,
+                        ..Default::default()
+                    },
                     foa::RetryBehaviour::RetryUntil(7),
                 )
                 .wait_for_completion()
@@ -567,8 +575,12 @@ impl<'foa, 'vif, 'params> ConnectionOperation<'foa, 'vif, 'params> {
         Err(StaError::AssociationFailure(assoc_response.status_code))
     }
     fn configure_rx_filters(&self, bss: &BSS) {
-        // Here we set and enable the BSSID and RA filters.
-
+        // Here we set and enable the BSSID and RA filters. Group-addressed
+        // frames (e.g. DHCP replies) do not match the unicast RA filter, so
+        // multicast blocking must stay disabled while BSSID filtering remains.
+        self.sta_tx_rx
+            .interface_control
+            .set_filtered_address_types(true, false);
         self.sta_tx_rx.interface_control.set_filter(
             RxFilterBank::ReceiverAddress,
             *self.connection_parameters.own_address,
