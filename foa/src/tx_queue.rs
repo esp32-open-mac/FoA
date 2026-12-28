@@ -184,6 +184,10 @@ impl TxQueue {
             queue_state.queue_items[next_slot_index]
                 .0
                 .set(TxQueueSlot::Pending(frame));
+            // The previous transmission in this slot may have cleared this flag.
+            queue_state.queue_items[next_slot_index]
+                .2
+                .store(true, Ordering::Relaxed);
 
             // Prevents unnecessary wakes of the background task.
             if was_queue_empty {
